@@ -1,0 +1,76 @@
+# Contatore
+
+App Windows per tenere più contatori, pensata per essere usata **interamente da tastiera**.
+
+<p>
+  <img src="docs/singola.png" width="49%" alt="Vista contatore">
+  <img src="docs/lista_scura.png" width="49%" alt="Lista, tema scuro">
+</p>
+
+## Funzioni
+
+- **Più contatori** con nome, riordinabili (tastiera o trascinamento)
+- **Due viste**: contatore singolo (vicini sopra/sotto) e lista con +1 / −1 / elimina per riga
+- **Annulla** (Ctrl+Z) su ogni modifica: valori, eliminazioni, riordino, rinomina
+- **Impostazioni**: blocco valori sotto zero, tema automatico/chiaro/scuro, lingua italiano/inglese
+- **Esportazione** in CSV (apribile con Excel) o negli appunti
+- Dati salvati a ogni modifica in `%APPDATA%\Contatore\contatori.txt`
+- Nessun runtime da installare: usa **.NET Framework 4.8**, già presente su Windows 10/11
+
+## Installazione
+
+- Scarica `Contatore-Setup-x.y.z.exe` dalla pagina **Releases**
+- Installazione per l'utente corrente, **senza permessi di amministratore**
+- L'installer non è firmato: SmartScreen può bloccarlo → *Ulteriori informazioni* → *Esegui comunque*
+
+## Tasti
+
+Stessi tasti nella vista contatore e nella lista.
+
+| Tasto | Azione |
+|---|---|
+| ↑ / ↓ | contatore precedente / successivo |
+| ↓ sull'ultimo | nuovo contatore |
+| → / ← | +1 / −1 |
+| + o Spazio / − | +1 / −1 |
+| 0 | reset a 0 |
+| Ctrl + ↑ / ↓ | sposta il contatore nell'ordine |
+| Home / Fine | primo / ultimo contatore |
+| N | nuovo contatore |
+| R o F2 | rinomina |
+| Canc | elimina (conferma con S/Y, N, ←→ e Invio) |
+| Ctrl + Z | annulla l'ultima modifica |
+| L | lista ⇄ contatore |
+| Invio / Esc | dalla lista: apri il contatore selezionato |
+| S | impostazioni (↑↓ voce, ←→ cambia, Invio esegue) |
+| F1 | guida ai tasti |
+
+<img src="docs/impostazioni_scure.png" width="49%" alt="Impostazioni, tema scuro">
+
+## Compilazione
+
+**Windows** (Visual Studio 2022 o .NET SDK):
+
+```
+dotnet build -c Release
+```
+
+**Linux** (Mono + NSIS), produce anche l'installer:
+
+```
+sudo apt install mono-devel nsis
+./build.sh
+```
+
+Output in `out/`: `Contatore.exe` e `Contatore-Setup-x.y.z.exe`.
+
+## Struttura
+
+| File | Contenuto |
+|---|---|
+| `Program.cs` | avvio, istanza unica, tema, palette colori, salvataggio dati |
+| `FormPrincipale.cs` | finestra principale, tasti, operazioni sui contatori, esportazione |
+| `Viste.cs` | vista contatore, lista, impostazioni (disegnate a mano) |
+| `Dialoghi.cs` | finestre nome, conferma, guida |
+| `Lingua.cs` | testi in italiano e inglese |
+| `installer.nsi` | installer NSIS (italiano/inglese) |
