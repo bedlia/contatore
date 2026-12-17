@@ -221,8 +221,13 @@ namespace CounterApp
         protected Rectangle DrawBottomBar(Graphics g, string hints)
         {
             int w = ClientSize.Width, h = ClientSize.Height, m = S(12);
-            var r = Rectangle.FromLTRB(m, h - S(34), w - m, h);
+            var r = Rectangle.FromLTRB(m, h - S(34), w - m - S(22), h);
             using (var p = new Pen(Palette.Separator)) g.DrawLine(p, 0, r.Top, w, r.Top);
+
+            // Pallino di stato: verde = app in primo piano (i tasti arrivano qui), rosso = in background
+            int d = S(10);
+            var rDot = new Rectangle(w - m - d, r.Top + (r.Height - d) / 2, d, d);
+            using (var b = new SolidBrush(F.IsForeground ? Palette.Online : Palette.Offline)) g.FillEllipse(b, rDot);
             bool notice = F.NoticeText != null;
             using (var f = MakeFont(12, notice))
                 TextRenderer.DrawText(g, notice ? F.NoticeText : hints, f, r, notice ? Palette.Accent : Palette.Muted,

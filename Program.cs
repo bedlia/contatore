@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Contatore")]
 [assembly: AssemblyProduct("Contatore")]
 [assembly: AssemblyDescription("Contatori multipli")]
-[assembly: AssemblyVersion("2.4.0.0")]
-[assembly: AssemblyFileVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 namespace CounterApp
 {
@@ -87,7 +87,7 @@ namespace CounterApp
     {
         public static bool Dark;
         public static Color Background, Foreground, Muted, Faint, ButtonFill, ButtonHover, Accent, AccentHover,
-                            AccentSoft, Selection, RowHover, Danger, Separator;
+                            AccentSoft, Selection, RowHover, Danger, Separator, Online, Offline;
 
         static Palette() { Apply(false); }
 
@@ -95,6 +95,8 @@ namespace CounterApp
         {
             Dark = dark;
             AccentSoft = Color.FromArgb(191, 219, 254);
+            Online = dark ? Color.FromArgb(74, 222, 128) : Color.FromArgb(34, 197, 94);
+            Offline = dark ? Color.FromArgb(248, 113, 113) : Color.FromArgb(239, 68, 68);
             if (!dark)
             {
                 Background = Color.White;

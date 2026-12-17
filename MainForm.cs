@@ -33,6 +33,11 @@ namespace CounterApp
         private readonly SettingsView _settingsView;
         private readonly List<Snapshot> _undoStack = new List<Snapshot>();
         private readonly Timer _noticeTimer = new Timer { Interval = 3000 };
+        // Controllo periodico del primo piano (copre anche i passaggi tra finestre dell'app)
+        private readonly Timer _foregroundTimer = new Timer { Interval = 250 };
+
+        // True se una finestra dell'app (principale o dialogo) è quella attiva in Windows
+        public bool IsForeground { get; private set; }
         private ViewKind _previousView = ViewKind.Single;
         private Rectangle _windowBounds;
 
@@ -74,14 +79,21 @@ namespace CounterApp
             SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
             KeyPreview = true;
-            Activated += (o, e) => _downHeld = false;
+            Activated += (o, e) => { _downHeld = false; CheckForeground(); };
+            Deactivate += (o, e) => { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)CheckForeground); };
+            _foregroundTimer.Tick += (o, e) => CheckForeground();
+            _foregroundTimer.Start();
             Shown += (o, e) => _counterView.Focus();
             FormClosing += (o, e) =>
             {
                 _windowBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
                 Save();
             };
-            FormClosed += (o, e) => SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+            FormClosed += (o, e) =>
+            {
+                _foregroundTimer.Stop();
+                SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+            };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -235,6 +247,14 @@ namespace CounterApp
             _counterView.Invalidate();
             _listView.Invalidate();
             _settingsView.Invalidate();
+        }
+
+        private void CheckForeground()
+        {
+            bool now = Form.ActiveForm != null && WindowState != FormWindowState.Minimized;
+            if (now == IsForeground) return;
+            IsForeground = now;
+            RedrawAll();
         }
 
         public void ShowNotice(string text)
