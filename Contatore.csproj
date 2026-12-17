@@ -6,7 +6,7 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <AssemblyName>Contatore</AssemblyName>
-    <RootNamespace>ContatoreApp</RootNamespace>
+    <RootNamespace>CounterApp</RootNamespace>
     <!-- Versione e titolo sono negli attributi di Program.cs -->
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <ApplicationIcon>app.ico</ApplicationIcon>

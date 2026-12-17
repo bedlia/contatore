@@ -14,10 +14,10 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Contatore")]
 [assembly: AssemblyProduct("Contatore")]
 [assembly: AssemblyDescription("Contatori multipli")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.0.0")]
 
-namespace ContatoreApp
+namespace CounterApp
 {
     internal static class Program
     {
@@ -31,36 +31,36 @@ namespace ContatoreApp
         private static extern bool IsIconic(IntPtr hWnd);
 
         // Nome del mutex che garantisce una sola istanza
-        private const string NomeMutex = "ContatoreApp_IstanzaUnica";
+        private const string MutexName = "ContatoreApp_IstanzaUnica";
 
         // Fattore di scala DPI (1 = 100%, 1.5 = 150%...)
-        public static float Scala = 1f;
+        public static float Scale = 1f;
 
         [STAThread]
         private static void Main()
         {
             // Una sola istanza: due copie aperte si sovrascriverebbero i dati a vicenda
-            bool nuova;
-            using (var mutex = new Mutex(true, NomeMutex, out nuova))
+            bool isNew;
+            using (var mutex = new Mutex(true, MutexName, out isNew))
             {
-                if (!nuova)
+                if (!isNew)
                 {
-                    AttivaIstanzaEsistente();
+                    ActivateExistingInstance();
                     return;
                 }
-                Avvia();
+                StartApp();
                 GC.KeepAlive(mutex);
             }
         }
 
-        private static void AttivaIstanzaEsistente()
+        private static void ActivateExistingInstance()
         {
             try
             {
-                var corrente = Process.GetCurrentProcess();
-                foreach (var p in Process.GetProcessesByName(corrente.ProcessName))
+                var current = Process.GetCurrentProcess();
+                foreach (var p in Process.GetProcessesByName(current.ProcessName))
                 {
-                    if (p.Id == corrente.Id || p.MainWindowHandle == IntPtr.Zero) continue;
+                    if (p.Id == current.Id || p.MainWindowHandle == IntPtr.Zero) continue;
                     if (IsIconic(p.MainWindowHandle)) ShowWindow(p.MainWindowHandle, 9); // SW_RESTORE
                     SetForegroundWindow(p.MainWindowHandle);
                     break;
@@ -69,74 +69,74 @@ namespace ContatoreApp
             catch { /* non critico */ }
         }
 
-        private static void Avvia()
+        private static void StartApp()
         {
             // Testo nitido su schermi ad alta risoluzione
             try { SetProcessDPIAware(); } catch { /* non disponibile: si prosegue senza */ }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) Scala = Math.Max(1f, g.DpiX / 96f); } catch { }
-            Application.Run(new FormPrincipale());
+            try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) Scale = Math.Max(1f, g.DpiX / 96f); } catch { }
+            Application.Run(new MainForm());
         }
 
-        public static int S(float v) => (int)Math.Round(v * Scala);
+        public static int S(float v) => (int)Math.Round(v * Scale);
     }
 
     // Palette corrente (chiara o scura)
-    internal static class Colori
+    internal static class Palette
     {
-        public static bool Scuro;
-        public static Color Sfondo, Testo, Tenue, Chiaro, Pulsante, PulsanteHover, Accento, AccentoHover,
-                            AccentoTenue, Selezione, RigaHover, Pericolo, Separatore;
+        public static bool Dark;
+        public static Color Background, Foreground, Muted, Faint, ButtonFill, ButtonHover, Accent, AccentHover,
+                            AccentSoft, Selection, RowHover, Danger, Separator;
 
-        static Colori() { Applica(false); }
+        static Palette() { Apply(false); }
 
-        public static void Applica(bool scuro)
+        public static void Apply(bool dark)
         {
-            Scuro = scuro;
-            AccentoTenue = Color.FromArgb(191, 219, 254);
-            if (!scuro)
+            Dark = dark;
+            AccentSoft = Color.FromArgb(191, 219, 254);
+            if (!dark)
             {
-                Sfondo = Color.White;
-                Testo = Color.FromArgb(30, 41, 59);
-                Tenue = Color.FromArgb(100, 116, 139);
-                Chiaro = Color.FromArgb(203, 213, 225);
-                Pulsante = Color.FromArgb(241, 245, 249);
-                PulsanteHover = Color.FromArgb(226, 232, 240);
-                Accento = Color.FromArgb(37, 99, 235);
-                AccentoHover = Color.FromArgb(29, 78, 216);
-                Selezione = Color.FromArgb(219, 234, 254);
-                RigaHover = Color.FromArgb(248, 250, 252);
-                Pericolo = Color.FromArgb(220, 38, 38);
-                Separatore = Color.FromArgb(226, 232, 240);
+                Background = Color.White;
+                Foreground = Color.FromArgb(30, 41, 59);
+                Muted = Color.FromArgb(100, 116, 139);
+                Faint = Color.FromArgb(203, 213, 225);
+                ButtonFill = Color.FromArgb(241, 245, 249);
+                ButtonHover = Color.FromArgb(226, 232, 240);
+                Accent = Color.FromArgb(37, 99, 235);
+                AccentHover = Color.FromArgb(29, 78, 216);
+                Selection = Color.FromArgb(219, 234, 254);
+                RowHover = Color.FromArgb(248, 250, 252);
+                Danger = Color.FromArgb(220, 38, 38);
+                Separator = Color.FromArgb(226, 232, 240);
             }
             else
             {
-                Sfondo = Color.FromArgb(32, 32, 32);
-                Testo = Color.FromArgb(241, 245, 249);
-                Tenue = Color.FromArgb(148, 163, 184);
-                Chiaro = Color.FromArgb(82, 88, 99);
-                Pulsante = Color.FromArgb(48, 48, 52);
-                PulsanteHover = Color.FromArgb(64, 64, 70);
-                Accento = Color.FromArgb(59, 130, 246);
-                AccentoHover = Color.FromArgb(37, 99, 235);
-                Selezione = Color.FromArgb(23, 37, 84);
-                RigaHover = Color.FromArgb(40, 40, 44);
-                Pericolo = Color.FromArgb(248, 113, 113);
-                Separatore = Color.FromArgb(58, 58, 62);
+                Background = Color.FromArgb(32, 32, 32);
+                Foreground = Color.FromArgb(241, 245, 249);
+                Muted = Color.FromArgb(148, 163, 184);
+                Faint = Color.FromArgb(82, 88, 99);
+                ButtonFill = Color.FromArgb(48, 48, 52);
+                ButtonHover = Color.FromArgb(64, 64, 70);
+                Accent = Color.FromArgb(59, 130, 246);
+                AccentHover = Color.FromArgb(37, 99, 235);
+                Selection = Color.FromArgb(23, 37, 84);
+                RowHover = Color.FromArgb(40, 40, 44);
+                Danger = Color.FromArgb(248, 113, 113);
+                Separator = Color.FromArgb(58, 58, 62);
             }
         }
     }
 
-    internal static class Tema
+    internal static class Theme
     {
         [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attributo, ref int valore, int dimensione);
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-        public static readonly string[] Codici = { "auto", "chiaro", "scuro" };
+        public static readonly string[] Codes = { "auto", "light", "dark" };
 
         // Impostazione Windows "Modalità app": AppsUseLightTheme = 0 → scuro
-        public static bool WindowsScuro()
+        public static bool WindowsIsDark()
         {
             try
             {
@@ -149,15 +149,15 @@ namespace ContatoreApp
             catch { return false; }
         }
 
-        public static bool Risolvi(string tema) => tema == "scuro" || (tema != "chiaro" && WindowsScuro());
+        public static bool Resolve(string theme) => theme == "dark" || (theme != "light" && WindowsIsDark());
 
         // Barra del titolo scura/chiara (Windows 10 20H1+ e Windows 11)
-        public static void BarraTitolo(Form f)
+        public static void ApplyTitleBar(Form f)
         {
             if (!f.IsHandleCreated) return;
             try
             {
-                int v = Colori.Scuro ? 1 : 0;
+                int v = Palette.Dark ? 1 : 0;
                 if (DwmSetWindowAttribute(f.Handle, 20, ref v, 4) != 0)
                     DwmSetWindowAttribute(f.Handle, 19, ref v, 4);
             }
@@ -165,112 +165,135 @@ namespace ContatoreApp
         }
     }
 
-    internal sealed class Contatore
+    internal sealed class Counter
     {
-        public string Nome;
-        public long Valore;
-        public Contatore(string nome, long valore) { Nome = nome; Valore = valore; }
-        public Contatore Copia() => new Contatore(Nome, Valore);
+        public string Name;
+        public long Value;
+        public Counter(string name, long value) { Name = name; Value = value; }
+        public Counter Clone() => new Counter(Name, Value);
     }
 
-    internal sealed class Impostazioni
+    internal sealed class Settings
     {
-        public bool Negativi = true;   // false: −1 si ferma a 0
-        public string Tema = "auto";   // auto | chiaro | scuro
-        public string Lingua = "auto"; // auto | it | en
+        public bool AllowNegatives = true;   // false: −1 si ferma a 0
+        public string Theme = "auto";   // auto | light | dark
+        public string Language = "auto"; // auto | it | en
     }
 
     // Persistenza in %APPDATA%\Contatore\contatori.txt (una riga per contatore: valore<TAB>nome)
-    internal static class Archivio
+    internal static class Storage
     {
-        private static readonly string Cartella = Path.Combine(
+        private static readonly string Folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Contatore");
-        private static readonly string FileDati = Path.Combine(Cartella, "contatori.txt");
-        private static readonly string FileV1 = Path.Combine(Cartella, "valore.txt");
+        private static readonly string DataFile = Path.Combine(Folder, "counters.txt");
+        private static readonly string LegacyFileV2 = Path.Combine(Folder, "contatori.txt"); // versioni 2.0-2.3
+        private static readonly string LegacyFileV1 = Path.Combine(Folder, "valore.txt");    // versione 1
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        public static void Carica(List<Contatore> lista, Impostazioni imp, out int corrente, out Rectangle finestra)
+        public static void Load(List<Counter> list, Settings prefs, out int current, out Rectangle window)
         {
-            corrente = 0;
-            finestra = Rectangle.Empty;
+            current = 0;
+            window = Rectangle.Empty;
             try
             {
-                if (File.Exists(FileDati))
+                string file = File.Exists(DataFile) ? DataFile : File.Exists(LegacyFileV2) ? LegacyFileV2 : null;
+                if (file != null)
                 {
-                    foreach (var riga in File.ReadAllLines(FileDati, Encoding.UTF8))
+                    foreach (var row in File.ReadAllLines(file, Encoding.UTF8))
                     {
-                        if (riga.Length == 0 || riga[0] == '#') continue;
-                        int tab = riga.IndexOf('\t');
+                        if (row.Length == 0 || row[0] == '#') continue;
+                        int tab = row.IndexOf('\t');
                         long v;
-                        if (tab > 0 && long.TryParse(riga.Substring(0, tab), NumberStyles.Integer, Inv, out v))
-                            lista.Add(new Contatore(PulisciNome(riga.Substring(tab + 1)) ?? "Contatore", v));
-                        else if (riga.StartsWith("corrente="))
-                            int.TryParse(riga.Substring(9), NumberStyles.Integer, Inv, out corrente);
-                        else if (riga.StartsWith("negativi="))
-                            imp.Negativi = riga.Substring(9).Trim() != "0";
-                        else if (riga.StartsWith("tema="))
-                            imp.Tema = Array.IndexOf(Tema.Codici, riga.Substring(5).Trim()) >= 0 ? riga.Substring(5).Trim() : "auto";
-                        else if (riga.StartsWith("lingua="))
-                            imp.Lingua = Array.IndexOf(T.Codici, riga.Substring(7).Trim()) >= 0 ? riga.Substring(7).Trim() : "auto";
-                        else if (riga.StartsWith("finestra="))
+                        if (tab > 0 && long.TryParse(row.Substring(0, tab), NumberStyles.Integer, Inv, out v))
                         {
-                            var p = riga.Substring(9).Split(',');
-                            int x, y, w, h;
-                            if (p.Length == 4 && int.TryParse(p[0], NumberStyles.Integer, Inv, out x)
-                                && int.TryParse(p[1], NumberStyles.Integer, Inv, out y)
-                                && int.TryParse(p[2], NumberStyles.Integer, Inv, out w)
-                                && int.TryParse(p[3], NumberStyles.Integer, Inv, out h))
-                                finestra = new Rectangle(x, y, w, h);
+                            list.Add(new Counter(CleanName(row.Substring(tab + 1)) ?? "Contatore", v));
+                            continue;
+                        }
+                        int eq = row.IndexOf('=');
+                        if (eq <= 0) continue;
+                        string key = row.Substring(0, eq).Trim(), val = row.Substring(eq + 1).Trim();
+                        // Chiavi nuove (inglese) e vecchie (italiano, fino alla 2.3)
+                        switch (key)
+                        {
+                            case "current":
+                            case "corrente":
+                                int.TryParse(val, NumberStyles.Integer, Inv, out current);
+                                break;
+                            case "negatives":
+                            case "negativi":
+                                prefs.AllowNegatives = val != "0";
+                                break;
+                            case "theme":
+                            case "tema":
+                                val = val == "chiaro" ? "light" : val == "scuro" ? "dark" : val;
+                                prefs.Theme = Array.IndexOf(Theme.Codes, val) >= 0 ? val : "auto";
+                                break;
+                            case "language":
+                            case "lingua":
+                                prefs.Language = Array.IndexOf(T.Codes, val) >= 0 ? val : "auto";
+                                break;
+                            case "window":
+                            case "finestra":
+                                var p = val.Split(',');
+                                int x, y, w, h;
+                                if (p.Length == 4 && int.TryParse(p[0], NumberStyles.Integer, Inv, out x)
+                                    && int.TryParse(p[1], NumberStyles.Integer, Inv, out y)
+                                    && int.TryParse(p[2], NumberStyles.Integer, Inv, out w)
+                                    && int.TryParse(p[3], NumberStyles.Integer, Inv, out h))
+                                    window = new Rectangle(x, y, w, h);
+                                break;
                         }
                     }
                 }
-                else if (File.Exists(FileV1))
+                else if (File.Exists(LegacyFileV1))
                 {
                     // Migrazione dalla versione 1 (contatore singolo)
                     long v;
-                    if (long.TryParse(File.ReadAllText(FileV1).Trim(), NumberStyles.Integer, Inv, out v))
-                        lista.Add(new Contatore("Contatore 1", v));
+                    if (long.TryParse(File.ReadAllText(LegacyFileV1).Trim(), NumberStyles.Integer, Inv, out v))
+                        list.Add(new Counter("Contatore 1", v));
                 }
             }
             catch { /* file illeggibile: si riparte da zero */ }
 
-            corrente = Math.Max(0, Math.Min(corrente, Math.Max(0, lista.Count - 1)));
+            current = Math.Max(0, Math.Min(current, Math.Max(0, list.Count - 1)));
         }
 
-        public static void Salva(List<Contatore> lista, Impostazioni imp, int corrente, Rectangle finestra)
+        public static void Save(List<Counter> list, Settings prefs, int current, Rectangle window)
         {
             try
             {
-                Directory.CreateDirectory(Cartella);
+                Directory.CreateDirectory(Folder);
                 var sb = new StringBuilder();
                 sb.AppendLine("# Contatore - dati (valore<TAB>nome)");
-                sb.AppendLine("corrente=" + corrente.ToString(Inv));
-                sb.AppendLine("negativi=" + (imp.Negativi ? "1" : "0"));
-                sb.AppendLine("tema=" + imp.Tema);
-                sb.AppendLine("lingua=" + imp.Lingua);
-                if (!finestra.IsEmpty)
-                    sb.AppendLine(string.Format(Inv, "finestra={0},{1},{2},{3}", finestra.X, finestra.Y, finestra.Width, finestra.Height));
-                foreach (var c in lista)
-                    sb.Append(c.Valore.ToString(Inv)).Append('\t').AppendLine(c.Nome);
+                sb.AppendLine("current=" + current.ToString(Inv));
+                sb.AppendLine("negatives=" + (prefs.AllowNegatives ? "1" : "0"));
+                sb.AppendLine("theme=" + prefs.Theme);
+                sb.AppendLine("language=" + prefs.Language);
+                if (!window.IsEmpty)
+                    sb.AppendLine(string.Format(Inv, "window={0},{1},{2},{3}", window.X, window.Y, window.Width, window.Height));
+                foreach (var c in list)
+                    sb.Append(c.Value.ToString(Inv)).Append('\t').AppendLine(c.Name);
 
                 // Scrittura su file temporaneo e sostituzione: niente file troncati
-                string tmp = FileDati + ".tmp";
+                string tmp = DataFile + ".tmp";
                 File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
                 try
                 {
-                    if (File.Exists(FileDati)) File.Replace(tmp, FileDati, null);
-                    else File.Move(tmp, FileDati);
+                    if (File.Exists(DataFile)) File.Replace(tmp, DataFile, null);
+                    else File.Move(tmp, DataFile);
                 }
                 catch
                 {
-                    File.Copy(tmp, FileDati, true);
+                    File.Copy(tmp, DataFile, true);
                     File.Delete(tmp);
                 }
+                // Dopo il primo salvataggio nel nuovo formato il file vecchio non serve più
+                if (File.Exists(LegacyFileV2)) File.Delete(LegacyFileV2);
             }
             catch { /* salvataggio non critico */ }
         }
 
-        public static string PulisciNome(string s)
+        public static string CleanName(string s)
         {
             if (s == null) return null;
             s = s.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ').Trim();

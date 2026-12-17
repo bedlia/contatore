@@ -7,7 +7,7 @@ ${StrStr}
 ${UnStrStr}
 
 !define APPNAME "Contatore"
-!define VERSION "2.3.0"
+!define VERSION "2.4.0"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}"
 
 Name "${APPNAME}"
