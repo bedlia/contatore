@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Drawing;
+using System.Globalization;
 using System.Windows.Forms;
 
 namespace CounterApp
@@ -257,6 +258,142 @@ namespace CounterApp
         public static void Open(IWin32Window owner)
         {
             using (var d = new HelpDialog()) d.ShowDialog(owner);
+        }
+    }
+
+    // Importo a scelta: + / − cambiano operazione, ↑↓ ±1, anteprima del risultato
+    internal sealed class AmountDialog : DialogBase
+    {
+        private readonly TextBox _txt;
+        private readonly Button _add, _sub, _ok;
+        private readonly Label _preview;
+        private readonly Counter _counter;
+        private readonly bool _allowNegatives;
+        private bool _subtract;
+
+        private AmountDialog(Counter counter, bool subtract, long last, bool allowNegatives) : base(T.AmountTitle)
+        {
+            _counter = counter;
+            _subtract = subtract;
+            _allowNegatives = allowNegatives;
+
+            var modes = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = false,
+                Margin = new Padding(0, 0, 0, S(10))
+            };
+            _add = ModeButton(T.AmountAdd, false);
+            _sub = ModeButton(T.AmountSubtract, true);
+            modes.Controls.Add(_add);
+            modes.Controls.Add(_sub);
+            Body.Controls.Add(modes);
+
+            _txt = new TextBox
+            {
+                Width = S(300),
+                Font = new Font("Segoe UI", 16F),
+                MaxLength = 9,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Palette.ButtonFill,
+                ForeColor = Palette.Foreground,
+                Text = last > 0 ? last.ToString(CultureInfo.InvariantCulture) : "",
+                Margin = new Padding(0)
+            };
+            Body.Controls.Add(_txt);
+
+            _preview = MakeLabel("", true);
+            _preview.Margin = new Padding(0, S(10), 0, S(2));
+            Body.Controls.Add(_preview);
+            var hint = MakeLabel(T.AmountHint, false, S(320));
+            hint.ForeColor = Palette.Muted;
+            hint.Font = new Font("Segoe UI", 8.5F);
+            Body.Controls.Add(hint);
+
+            _ok = MakeButton(T.Ok, DialogResult.OK, true);
+            var cancel = MakeButton(T.CancelLabel, DialogResult.Cancel, false);
+            AddButtons(_ok, cancel);
+            AcceptButton = _ok;
+            CancelButton = cancel;
+
+            // Solo cifre; + e − cambiano operazione invece di essere scritti
+            _txt.KeyPress += (o, e) =>
+            {
+                if (e.KeyChar == '+') { SetMode(false); e.Handled = true; }
+                else if (e.KeyChar == '-') { SetMode(true); e.Handled = true; }
+                else if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar)) e.Handled = true;
+            };
+            _txt.KeyDown += (o, e) =>
+            {
+                if (e.KeyCode != Keys.Up && e.KeyCode != Keys.Down) return;
+                long v = Math.Max(1, Amount + (e.KeyCode == Keys.Up ? 1 : -1));
+                _txt.Text = v.ToString(CultureInfo.InvariantCulture);
+                _txt.SelectionStart = _txt.Text.Length;
+                e.Handled = e.SuppressKeyPress = true;
+            };
+            _txt.TextChanged += (o, e) => UpdateState();
+            Shown += (o, e) => { _txt.Focus(); _txt.SelectAll(); };
+            UpdateState();
+        }
+
+        private Button ModeButton(string text, bool subtract)
+        {
+            var b = new Button
+            {
+                Text = text,
+                FlatStyle = FlatStyle.Flat,
+                UseVisualStyleBackColor = false,
+                TabStop = false,
+                AutoSize = true,
+                MinimumSize = new Size(S(140), S(34)),
+                Margin = new Padding(0, 0, S(8), 0)
+            };
+            b.Click += (o, e) => { SetMode(subtract); _txt.Focus(); };
+            return b;
+        }
+
+        private long Amount
+        {
+            get
+            {
+                long v;
+                return long.TryParse(_txt.Text, NumberStyles.None, CultureInfo.InvariantCulture, out v) && v > 0 ? v : 0;
+            }
+        }
+
+        private void SetMode(bool subtract)
+        {
+            _subtract = subtract;
+            UpdateState();
+        }
+
+        private void UpdateState()
+        {
+            foreach (var b in new[] { _add, _sub })
+            {
+                bool active = (b == _sub) == _subtract;
+                b.BackColor = active ? Palette.Accent : Palette.ButtonFill;
+                b.ForeColor = active ? Color.White : Palette.Foreground;
+                b.FlatAppearance.BorderColor = active ? Palette.Accent : Palette.Separator;
+            }
+            long a = Amount;
+            _ok.Enabled = a > 0;
+            long after = _counter.Value + (_subtract ? -a : a);
+            if (_subtract && !_allowNegatives && after < 0) after = Math.Min(0, _counter.Value);
+            _preview.Text = a > 0
+                ? _counter.Name + ":  " + MainForm.FormatValue(_counter.Value) + "  →  " + MainForm.FormatValue(after)
+                : _counter.Name + ":  " + MainForm.FormatValue(_counter.Value);
+        }
+
+        // Restituisce la variazione con segno, oppure null se annullato
+        public static long? Ask(IWin32Window owner, Counter counter, bool subtract, long last, bool allowNegatives)
+        {
+            using (var d = new AmountDialog(counter, subtract, last, allowNegatives))
+            {
+                if (d.ShowDialog(owner) != DialogResult.OK || d.Amount <= 0) return null;
+                return d._subtract ? -d.Amount : d.Amount;
+            }
         }
     }
 }

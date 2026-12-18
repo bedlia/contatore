@@ -198,6 +198,22 @@ namespace CounterApp
                 case Keys.Delete:
                     if (ctrl) return false;
                     DeleteCurrent(); return true;
+                // 1…9: +N, Maiusc+1…9: −N (il tastierino solo per aggiungere: con Maiusc Windows lo trasforma in frecce)
+                case Keys.D1: case Keys.D2: case Keys.D3: case Keys.D4: case Keys.D5:
+                case Keys.D6: case Keys.D7: case Keys.D8: case Keys.D9:
+                    if (ctrl) return false;
+                    Adjust(shift ? -(DigitOf(key, Keys.D0)) : DigitOf(key, Keys.D0));
+                    return true;
+                case Keys.NumPad1: case Keys.NumPad2: case Keys.NumPad3: case Keys.NumPad4: case Keys.NumPad5:
+                case Keys.NumPad6: case Keys.NumPad7: case Keys.NumPad8: case Keys.NumPad9:
+                    if (ctrl) return false;
+                    Adjust(DigitOf(key, Keys.NumPad0));
+                    return true;
+                // A: importo a scelta (Maiusc+A parte da "sottrai")
+                case Keys.A:
+                    if (ctrl) return false;
+                    AskAmount(shift);
+                    return true;
                 case Keys.D0:
                 case Keys.NumPad0:
                     if (ctrl || shift) return false;
@@ -289,19 +305,39 @@ namespace CounterApp
 
         public bool CanDecrease(Counter c) => Prefs.AllowNegatives || c.Value > 0;
 
-        public void Adjust(int delta)
+        private static int DigitOf(Keys key, Keys zero) => (int)key - (int)zero;
+
+        public void Adjust(long delta)
         {
-            if (delta < 0 && !CanDecrease(Current))
+            if (delta < 0 && !Prefs.AllowNegatives)
             {
-                ShowNotice(T.NoticeNegatives);
-                return;
+                if (Current.Value <= 0)
+                {
+                    ShowNotice(T.NoticeNegatives);
+                    return;
+                }
+                if (Current.Value + delta < 0)
+                {
+                    // Con i valori sotto zero bloccati, un −N troppo grande si ferma a 0
+                    delta = -Current.Value;
+                    ShowNotice(T.NoticeStoppedAtZero);
+                }
             }
             TakeSnapshot();
             Current.Value += delta;
             CommitChange();
         }
 
-        public void AdjustAt(int k, int delta)
+        public void AskAmount(bool subtract)
+        {
+            long? delta = AmountDialog.Ask(this, Current, subtract, Prefs.LastAmount, Prefs.AllowNegatives);
+            _downHeld = false;
+            if (delta == null) return;
+            Prefs.LastAmount = Math.Abs(delta.Value);
+            Adjust(delta.Value);
+        }
+
+        public void AdjustAt(int k, long delta)
         {
             Index = k;
             Adjust(delta);

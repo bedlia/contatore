@@ -35,11 +35,11 @@ namespace CounterApp
         public static string SettingsTitle => X("Impostazioni", "Settings");
 
         public static string HintsCounter =>
-            X("↑↓ contatore · ←→ valore · R rinomina · S impostazioni · F1 tutti i tasti",
-              "↑↓ counter · ←→ value · R rename · S settings · F1 all shortcuts");
+            X("↑↓ contatore · ←→ ±1 · 1–9 ±N · A importo · S impostazioni · F1 tasti",
+              "↑↓ counter · ←→ ±1 · 1–9 ±N · A amount · S settings · F1 shortcuts");
         public static string HintsList =>
-            X("↑↓ contatore · ←→ valore · Ctrl+↑↓ sposta · Invio apri · F1 tutti i tasti",
-              "↑↓ counter · ←→ value · Ctrl+↑↓ move · Enter open · F1 all shortcuts");
+            X("↑↓ contatore · ←→ ±1 · A importo · Ctrl+↑↓ sposta · Invio apri · F1 tasti",
+              "↑↓ counter · ←→ ±1 · A amount · Ctrl+↑↓ move · Enter open · F1 shortcuts");
         public static string HintsSettings =>
             X("↑↓ voce · ←→ cambia · Invio esegui · Esc indietro",
               "↑↓ item · ←→ change · Enter run · Esc back");
@@ -64,6 +64,7 @@ namespace CounterApp
 
         // Avvisi
         public static string NoticeNegatives => X("Valori sotto zero bloccati · S per le impostazioni", "Values below zero are blocked · S for settings");
+        public static string NoticeStoppedAtZero => X("Fermato a 0 · valori sotto zero bloccati", "Stopped at 0 · values below zero are blocked");
         public static string NoticeNothingToUndo => X("Niente da annullare", "Nothing to undo");
         public static string NoticeExported(int n, string file) => X("Esportati " + n + " contatori in " + file, "Exported " + n + " counters to " + file);
         public static string NoticeCopied(int n) => X("Copiati " + n + " contatori negli appunti", "Copied " + n + " counters to clipboard");
@@ -89,6 +90,13 @@ namespace CounterApp
         public static string ExportFailed => X("Esportazione non riuscita", "Export failed");
         public static string CopyFailed => X("Copia non riuscita", "Copy failed");
 
+        // Finestra importo
+        public static string AmountTitle => X("Aggiungi o sottrai", "Add or subtract");
+        public static string AmountAdd => X("+  Aggiungi", "+  Add");
+        public static string AmountSubtract => X("−  Sottrai", "−  Subtract");
+        public static string AmountHint => X("+ / − operazione · ↑↓ ±1 · Invio conferma · Esc annulla",
+                                             "+ / − operation · ↑↓ ±1 · Enter confirm · Esc cancel");
+
         // Guida: "#" = intestazione di sezione
         public static string HelpTitle => X("Scorciatoie da tastiera", "Keyboard shortcuts");
         public static string[][] Help => IsItalian
@@ -100,6 +108,10 @@ namespace CounterApp
                 new[] { "→  /  ←", "+1  /  −1" },
                 new[] { "+  o  Spazio", "+1" },
                 new[] { "−", "−1" },
+                new[] { "1 … 9", "+1 … +9" },
+                new[] { "Maiusc + 1 … 9", "−1 … −9" },
+                new[] { "A", "aggiungi un importo a scelta (anche click sul numero)" },
+                new[] { "Maiusc + A", "sottrai un importo a scelta" },
                 new[] { "0", "reset a 0" },
                 new[] { "Ctrl + ↑  /  ↓", "sposta il contatore nell'ordine" },
                 new[] { "Home  /  Fine", "primo / ultimo contatore" },
@@ -125,6 +137,10 @@ namespace CounterApp
                 new[] { "→  /  ←", "+1  /  −1" },
                 new[] { "+  or  Space", "+1" },
                 new[] { "−", "−1" },
+                new[] { "1 … 9", "+1 … +9" },
+                new[] { "Shift + 1 … 9", "−1 … −9" },
+                new[] { "A", "add a custom amount (or click the number)" },
+                new[] { "Shift + A", "subtract a custom amount" },
                 new[] { "0", "reset to 0" },
                 new[] { "Ctrl + ↑  /  ↓", "move the counter in the order" },
                 new[] { "Home  /  End", "first / last counter" },

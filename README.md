@@ -33,6 +33,8 @@ Stessi tasti nella vista contatore e nella lista.
 | ↓ sull'ultimo | nuovo contatore |
 | → / ← | +1 / −1 |
 | + o Spazio / − | +1 / −1 |
+| 1 … 9 / Maiusc + 1 … 9 | +N / −N |
+| A / Maiusc + A | aggiungi / sottrai un importo a scelta (anche click sul numero) |
 | 0 | reset a 0 |
 | Ctrl + ↑ / ↓ | sposta il contatore nell'ordine |
 | Home / Fine | primo / ultimo contatore |

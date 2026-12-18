@@ -292,7 +292,9 @@ namespace CounterApp
             var rPlus = new Rectangle(w - m - bw, by, bw, bh);
             DrawButton(g, rMinus, "−1", "←", () => F.Adjust(-1), enabled: F.CanDecrease(c), px: 20);
             DrawButton(g, rPlus, "+1", "→", () => F.Adjust(+1), primary: true, px: 20);
-            DrawValue(g, Rectangle.FromLTRB(rMinus.Right + S(8), top, rPlus.Left - S(8), bottom), MainForm.FormatValue(c.Value));
+            var rValue = Rectangle.FromLTRB(rMinus.Right + S(8), top, rPlus.Left - S(8), bottom);
+            DrawValue(g, rValue, MainForm.FormatValue(c.Value));
+            Zones.Add(new HitZone(rValue, () => F.AskAmount(false)));
         }
 
         // Striscia cliccabile con icona, testo e (opzionale) valore

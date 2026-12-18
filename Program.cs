@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Contatore")]
 [assembly: AssemblyProduct("Contatore")]
 [assembly: AssemblyDescription("Contatori multipli")]
-[assembly: AssemblyVersion("2.5.0.0")]
-[assembly: AssemblyFileVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyFileVersion("2.6.0.0")]
 
 namespace CounterApp
 {
@@ -180,6 +180,7 @@ namespace CounterApp
         public bool AllowNegatives = true;   // false: −1 si ferma a 0
         public string Theme = "auto";   // auto | light | dark
         public string Language = "auto"; // auto | it | en
+        public long LastAmount;           // ultimo importo usato con A (0 = nessuno)
     }
 
     // Persistenza in %APPDATA%\Contatore\contatori.txt (una riga per contatore: valore<TAB>nome)
@@ -234,6 +235,10 @@ namespace CounterApp
                             case "lingua":
                                 prefs.Language = Array.IndexOf(T.Codes, val) >= 0 ? val : "auto";
                                 break;
+                            case "amount":
+                                long a;
+                                if (long.TryParse(val, NumberStyles.Integer, Inv, out a) && a > 0) prefs.LastAmount = a;
+                                break;
                             case "window":
                             case "finestra":
                                 var p = val.Split(',');
@@ -271,6 +276,7 @@ namespace CounterApp
                 sb.AppendLine("negatives=" + (prefs.AllowNegatives ? "1" : "0"));
                 sb.AppendLine("theme=" + prefs.Theme);
                 sb.AppendLine("language=" + prefs.Language);
+                if (prefs.LastAmount > 0) sb.AppendLine("amount=" + prefs.LastAmount.ToString(Inv));
                 if (!window.IsEmpty)
                     sb.AppendLine(string.Format(Inv, "window={0},{1},{2},{3}", window.X, window.Y, window.Width, window.Height));
                 foreach (var c in list)
