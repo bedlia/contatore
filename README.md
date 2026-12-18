@@ -11,10 +11,11 @@ App Windows per tenere più contatori, pensata per essere usata **interamente da
 
 - **Più contatori** con nome, riordinabili (tastiera o trascinamento)
 - **Due viste**: contatore singolo (vicini sopra/sotto) e lista con +1 / −1 / elimina per riga
-- **Annulla** (Ctrl+Z) su ogni modifica: valori, eliminazioni, riordino, rinomina
-- **Impostazioni**: blocco valori sotto zero, tema automatico/chiaro/scuro, lingua italiano/inglese
+- **Annulla e ripeti** (Ctrl+Z / Ctrl+Y) su ogni modifica: valori, eliminazioni, riordino, rinomina
+- **Storico** delle operazioni per contatore o complessivo, con limite impostabile (predefinito 50 per contatore)
+- **Impostazioni**: blocco valori sotto zero, tema automatico/chiaro/scuro, lingua italiano/inglese, dimensione dello storico
 - **Esportazione** in CSV (apribile con Excel) o negli appunti
-- Dati salvati a ogni modifica in `%APPDATA%\Contatore\counters.txt`
+- Dati salvati a ogni modifica in `%APPDATA%\Contatore\counters.txt`, storico in `history.txt`
 - Nessun runtime da installare: usa **.NET Framework 4.8**, già presente su Windows 10/11
 
 ## Installazione
@@ -42,6 +43,8 @@ Stessi tasti nella vista contatore e nella lista.
 | R o F2 | rinomina |
 | Canc | elimina (conferma con S/Y, N, ←→ e Invio) |
 | Ctrl + Z | annulla l'ultima modifica |
+| Ctrl + Y | ripeti (anche Ctrl + Maiusc + Z) |
+| H | storico del contatore (dalla lista: di tutti); Canc lo cancella |
 | L | lista ⇄ contatore |
 | Invio / Esc | dalla lista: apri il contatore selezionato |
 | S | impostazioni (↑↓ voce, ←→ cambia, Invio esegue) |
@@ -74,5 +77,6 @@ Output in `out/`: `Contatore.exe` e `Contatore-Setup-x.y.z.exe`.
 | `MainForm.cs` | finestra principale, tasti, operazioni sui contatori, esportazione |
 | `Views.cs` | vista contatore, lista, impostazioni (disegnate a mano) |
 | `Dialogs.cs` | finestre nome, conferma, guida |
+| `History.cs` | registro delle operazioni e vista storico |
 | `Strings.cs` | testi in italiano e inglese |
 | `installer.nsi` | installer NSIS (italiano/inglese) |

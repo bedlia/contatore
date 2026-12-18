@@ -35,11 +35,14 @@ namespace CounterApp
         public static string SettingsTitle => X("Impostazioni", "Settings");
 
         public static string HintsCounter =>
-            X("↑↓ contatore · ←→ ±1 · 1–9 ±N · A importo · S impostazioni · F1 tasti",
-              "↑↓ counter · ←→ ±1 · 1–9 ±N · A amount · S settings · F1 shortcuts");
+            X("↑↓ contatore · ←→ ±1 · 1–9 ±N · A importo · H storico · F1 tasti",
+              "↑↓ counter · ←→ ±1 · 1–9 ±N · A amount · H history · F1 shortcuts");
         public static string HintsList =>
-            X("↑↓ contatore · ←→ ±1 · A importo · Ctrl+↑↓ sposta · Invio apri · F1 tasti",
-              "↑↓ counter · ←→ ±1 · A amount · Ctrl+↑↓ move · Enter open · F1 shortcuts");
+            X("↑↓ contatore · ←→ ±1 · A importo · H storico · Invio apri · F1 tasti",
+              "↑↓ counter · ←→ ±1 · A amount · H history · Enter open · F1 shortcuts");
+        public static string HintsHistory =>
+            X("↑↓ scorri · Canc cancella storico · Ctrl+Z / Ctrl+Y · Esc indietro",
+              "↑↓ scroll · Del clear history · Ctrl+Z / Ctrl+Y · Esc back");
         public static string HintsSettings =>
             X("↑↓ voce · ←→ cambia · Invio esegui · Esc indietro",
               "↑↓ item · ←→ change · Enter run · Esc back");
@@ -66,6 +69,7 @@ namespace CounterApp
         public static string NoticeNegatives => X("Valori sotto zero bloccati · S per le impostazioni", "Values below zero are blocked · S for settings");
         public static string NoticeStoppedAtZero => X("Fermato a 0 · valori sotto zero bloccati", "Stopped at 0 · values below zero are blocked");
         public static string NoticeNothingToUndo => X("Niente da annullare", "Nothing to undo");
+        public static string NoticeNothingToRedo => X("Niente da ripetere", "Nothing to redo");
         public static string NoticeExported(int n, string file) => X("Esportati " + n + " contatori in " + file, "Exported " + n + " counters to " + file);
         public static string NoticeCopied(int n) => X("Copiati " + n + " contatori negli appunti", "Copied " + n + " counters to clipboard");
 
@@ -89,6 +93,25 @@ namespace CounterApp
         public static string HeaderValue => X("Valore", "Value");
         public static string ExportFailed => X("Esportazione non riuscita", "Export failed");
         public static string CopyFailed => X("Copia non riuscita", "Copy failed");
+
+        // Storico
+        public static string HistorySize => X("Storico", "History");
+        public static string HistorySizeDesc => X("Operazioni tenute per contatore", "Operations kept per counter");
+        public static string HistoryEmpty => X("Nessuna operazione", "No operations yet");
+        public static string HistUndone => X("Annullato", "Undone");
+        public static string HistRedone => X("Ripetuto", "Redone");
+        public static string HistReset => "Reset";
+        public static string HistCreated => X("Creato", "Created");
+        public static string HistRestored => X("Ripristinato", "Restored");
+        public static string HistDeleted => X("Eliminato", "Deleted");
+        public static string HistRemoved => X("Rimosso", "Removed");
+        public static string HistRenamed(string old) => X("Rinominato da “" + old + "”", "Renamed from “" + old + "”");
+        public static string ClearLabel => X("Cancella", "Clear");
+        public static string ClearHistoryTitle => X("Cancella storico", "Clear history");
+        public static string ConfirmClearHistoryAll =>
+            X("Cancellare tutto lo storico?\n\nNon si può annullare.", "Clear the whole history?\n\nThis cannot be undone.");
+        public static string ConfirmClearHistoryOf(string name) =>
+            X("Cancellare lo storico di “" + name + "”?\n\nNon si può annullare.", "Clear the history of “" + name + "”?\n\nThis cannot be undone.");
 
         // Finestra importo
         public static string AmountTitle => X("Aggiungi o sottrai", "Add or subtract");
@@ -120,6 +143,8 @@ namespace CounterApp
                 new[] { "R  o  F2", "rinomina" },
                 new[] { "Canc", "elimina contatore (con conferma: S / N, ←→ e Invio)" },
                 new[] { "Ctrl + Z", "annulla l'ultima modifica" },
+                new[] { "Ctrl + Y", "ripeti (anche Ctrl + Maiusc + Z)" },
+                new[] { "H", "storico (del contatore, o di tutti dalla lista)" },
                 new[] { "#", "Viste" },
                 new[] { "L", "lista ⇄ contatore" },
                 new[] { "Invio  /  Esc", "dalla lista: apri il contatore selezionato" },
@@ -149,6 +174,8 @@ namespace CounterApp
                 new[] { "R  or  F2", "rename" },
                 new[] { "Del", "delete counter (confirm with Y / N, ←→ and Enter)" },
                 new[] { "Ctrl + Z", "undo the last change" },
+                new[] { "Ctrl + Y", "redo (also Ctrl + Shift + Z)" },
+                new[] { "H", "history (of the counter, or of all from the list)" },
                 new[] { "#", "Views" },
                 new[] { "L", "list ⇄ counter" },
                 new[] { "Enter  /  Esc", "from the list: open the selected counter" },

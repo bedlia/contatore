@@ -193,7 +193,23 @@ namespace CounterApp
 
         // Barra superiore comune: pulsante a sinistra; a destra "+ Nuovo" (opzionale), impostazioni, guida.
         // Restituisce lo spazio libero centrale.
-        protected Rectangle DrawTopBar(Graphics g, string leftText, string leftKey, Action leftAction, bool withNew = true)
+        // Orologio disegnato a mano (icona dello storico)
+        protected static void DrawClock(Graphics g, Rectangle r, Color col)
+        {
+            float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f, R = 8f * Program.Scale;
+            using (var pen = new Pen(col, 2f * Program.Scale))
+            {
+                pen.StartCap = pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                g.DrawEllipse(pen, cx - R, cy - R, 2 * R, 2 * R);
+                g.DrawLine(pen, cx, cy, cx, cy - R * 0.55f);
+                g.DrawLine(pen, cx, cy, cx + R * 0.45f, cy);
+            }
+        }
+
+        // Barra superiore comune: pulsante a sinistra; a destra un pulsante opzionale, storico, impostazioni, guida.
+        // Restituisce lo spazio libero centrale.
+        protected Rectangle DrawTopBar(Graphics g, string leftText, string leftKey, Action leftAction,
+                                       string rightText = null, string rightKey = null, Action rightAction = null)
         {
             int w = ClientSize.Width, m = S(12), bh = S(34);
             var rLeft = new Rectangle(m, m, S(118), bh);
@@ -207,12 +223,17 @@ namespace CounterApp
             var background = DrawButton(g, rSettings, "", null, F.ToggleSettings, primary: active);
             DrawGear(g, rSettings, active ? Color.White : Palette.Foreground, background);
 
-            int right = rSettings.Left;
-            if (withNew)
+            var rHistory = new Rectangle(rSettings.Left - S(6) - bh, m, bh, bh);
+            bool inHistory = F.ActiveView == ViewKind.History;
+            DrawButton(g, rHistory, "", null, F.ToggleHistory, primary: inHistory);
+            DrawClock(g, rHistory, inHistory ? Color.White : Palette.Foreground);
+
+            int right = rHistory.Left;
+            if (rightText != null)
             {
-                var rNew = new Rectangle(rSettings.Left - S(6) - S(112), m, S(112), bh);
-                DrawButton(g, rNew, T.NewLabel, "N", F.NewCounter);
-                right = rNew.Left;
+                var rExtra = new Rectangle(rHistory.Left - S(6) - S(112), m, S(112), bh);
+                DrawButton(g, rExtra, rightText, rightKey, rightAction);
+                right = rExtra.Left;
             }
             return Rectangle.FromLTRB(rLeft.Right + S(12), m, right - S(12), m + bh);
         }
@@ -257,7 +278,7 @@ namespace CounterApp
             var c = F.Current;
             int i = F.Index, n = F.Counters.Count;
 
-            DrawTopBar(g, T.ListLabel, "L", F.ShowList);
+            DrawTopBar(g, T.ListLabel, "L", F.ShowList, T.NewLabel, "N", F.NewCounter);
 
             // Contatore precedente (sopra): ↑ o click
             var rPrev = new Rectangle(m, m + S(34) + S(8), w - 2 * m, S(36));
@@ -368,7 +389,7 @@ namespace CounterApp
         {
             int w = ClientSize.Width, n = F.Counters.Count;
 
-            var rTitle = DrawTopBar(g, T.BackLabel, "Esc", F.ShowCounter);
+            var rTitle = DrawTopBar(g, T.BackLabel, "Esc", F.ShowCounter, T.NewLabel, "N", F.NewCounter);
             using (var f = MakeFont(17, true))
                 TextRenderer.DrawText(g, T.CountersTitle(n), f, rTitle, Palette.Foreground,
                     TextFlags | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
@@ -571,28 +592,34 @@ namespace CounterApp
     // Stessa logica di tastiera: ↑↓ voce, ←→ valore, Invio esegue
     internal sealed class SettingsView : ViewBase
     {
-        private const int ItemCount = 5;
+        private const int ItemCount = 6;
         private int _sel;
 
         public SettingsView(MainForm f) : base(f) { }
 
-        private int RowHeight => S(60);
+        private int RowHeight => S(54);
         private int RowsTop => S(58) + S(8);
 
-        private static bool IsOption(int item) => item < 3;
+        private static bool IsOption(int item) => item < 4;
 
-        private static string[] Options(int item) => item == 0 ? T.NegativesOptions : item == 1 ? T.ThemeOptions : T.LanguageOptions;
+        private static readonly string[] HistoryOptions =
+            Array.ConvertAll(Settings.HistorySizes, n => n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        private static string[] Options(int item) =>
+            item == 0 ? T.NegativesOptions : item == 1 ? T.ThemeOptions : item == 2 ? T.LanguageOptions : HistoryOptions;
 
         private int OptionValue(int item) =>
             item == 0 ? (F.Prefs.AllowNegatives ? 0 : 1)
             : item == 1 ? Math.Max(0, Array.IndexOf(Theme.Codes, F.Prefs.Theme))
-            : Math.Max(0, Array.IndexOf(T.Codes, F.Prefs.Language));
+            : item == 2 ? Math.Max(0, Array.IndexOf(T.Codes, F.Prefs.Language))
+            : Math.Max(0, Array.IndexOf(Settings.HistorySizes, F.Prefs.HistorySize));
 
         private void SetOption(int item, int v)
         {
             if (item == 0) F.SetAllowNegatives(v == 0);
             else if (item == 1) F.SetTheme(Theme.Codes[v]);
-            else F.SetLanguage(T.Codes[v]);
+            else if (item == 2) F.SetLanguage(T.Codes[v]);
+            else F.SetHistorySize(Settings.HistorySizes[v]);
             Invalidate();
         }
 
@@ -613,14 +640,14 @@ namespace CounterApp
         public void Execute()
         {
             if (IsOption(_sel)) SetOption(_sel, (OptionValue(_sel) + 1) % Options(_sel).Length);
-            else if (_sel == 3) F.ExportCsv();
+            else if (_sel == 4) F.ExportCsv();
             else F.CopyToClipboard();
         }
 
         protected override void Draw(Graphics g)
         {
             int w = ClientSize.Width;
-            var rTitle = DrawTopBar(g, T.BackLabel, "Esc", F.CloseSettings, withNew: false);
+            var rTitle = DrawTopBar(g, T.BackLabel, "Esc", F.CloseSettings);
             using (var f = MakeFont(17, true))
                 TextRenderer.DrawText(g, T.SettingsTitle, f, rTitle, Palette.Foreground,
                     TextFlags | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
@@ -629,8 +656,9 @@ namespace CounterApp
             DrawItem(g, 0, T.Negatives, T.NegativesDesc);
             DrawItem(g, 1, T.Theme, T.ThemeDesc);
             DrawItem(g, 2, T.Language, T.LanguageDesc);
-            DrawItem(g, 3, T.Export, T.ExportDesc);
-            DrawItem(g, 4, T.Copy, T.CopyDesc);
+            DrawItem(g, 3, T.HistorySize, T.HistorySizeDesc);
+            DrawItem(g, 4, T.Export, T.ExportDesc);
+            DrawItem(g, 5, T.Copy, T.CopyDesc);
 
             DrawBottomBar(g, T.HintsSettings);
         }
@@ -656,7 +684,7 @@ namespace CounterApp
                 using (var f = MakeFont(14, true))
                     for (int k = 0; k < opts.Length; k++)
                     {
-                        size[k] = TextRenderer.MeasureText(g, opts[k], f, Size.Empty, TextFlags).Width + S(24);
+                        size[k] = TextRenderer.MeasureText(g, opts[k], f, Size.Empty, TextFlags).Width + S(opts.Length > 3 ? 16 : 24);
                         tot += size[k] + (k > 0 ? S(4) : 0);
                     }
                 int x = right - tot;
@@ -673,8 +701,8 @@ namespace CounterApp
             {
                 var rb = new Rectangle(right - S(130), py, S(130), pb);
                 controlsLeft = rb.Left;
-                DrawButton(g, rb, item == 3 ? T.ExportButton : T.CopyButton, sel ? T.KeyEnter : null,
-                    item == 3 ? (Action)F.ExportCsv : F.CopyToClipboard, primary: sel);
+                DrawButton(g, rb, item == 4 ? T.ExportButton : T.CopyButton, sel ? T.KeyEnter : null,
+                    item == 4 ? (Action)F.ExportCsv : F.CopyToClipboard, primary: sel);
             }
 
             var rt = Rectangle.FromLTRB(r.Left + S(16), r.Top + S(10), controlsLeft - S(12), r.Top + r.Height / 2 + S(2));

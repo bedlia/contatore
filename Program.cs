@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Contatore")]
 [assembly: AssemblyProduct("Contatore")]
 [assembly: AssemblyDescription("Contatori multipli")]
-[assembly: AssemblyVersion("2.6.0.0")]
-[assembly: AssemblyFileVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyFileVersion("2.7.0.0")]
 
 namespace CounterApp
 {
@@ -169,10 +169,11 @@ namespace CounterApp
 
     internal sealed class Counter
     {
+        public int Id;      // identificativo stabile (lo storico lo usa anche dopo una rinomina)
         public string Name;
         public long Value;
-        public Counter(string name, long value) { Name = name; Value = value; }
-        public Counter Clone() => new Counter(Name, Value);
+        public Counter(string name, long value, int id = 0) { Name = name; Value = value; Id = id; }
+        public Counter Clone() => new Counter(Name, Value, Id);
     }
 
     internal sealed class Settings
@@ -181,12 +182,16 @@ namespace CounterApp
         public string Theme = "auto";   // auto | light | dark
         public string Language = "auto"; // auto | it | en
         public long LastAmount;           // ultimo importo usato con A (0 = nessuno)
+        public int HistorySize = 50;      // operazioni di storico tenute per contatore
+        public int NextId = 1;            // prossimo identificativo libero per un contatore
+
+        public static readonly int[] HistorySizes = { 10, 20, 50, 100, 200, 500 };
     }
 
     // Persistenza in %APPDATA%\Contatore\contatori.txt (una riga per contatore: valore<TAB>nome)
     internal static class Storage
     {
-        private static readonly string Folder = Path.Combine(
+        public static readonly string Folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Contatore");
         private static readonly string DataFile = Path.Combine(Folder, "counters.txt");
         private static readonly string LegacyFileV2 = Path.Combine(Folder, "contatori.txt"); // versioni 2.0-2.3
@@ -205,11 +210,14 @@ namespace CounterApp
                     foreach (var row in File.ReadAllLines(file, Encoding.UTF8))
                     {
                         if (row.Length == 0 || row[0] == '#') continue;
-                        int tab = row.IndexOf('\t');
+                        // Riga contatore: valore<TAB>nome[<TAB>id]
+                        var parts = row.Split('\t');
                         long v;
-                        if (tab > 0 && long.TryParse(row.Substring(0, tab), NumberStyles.Integer, Inv, out v))
+                        if (parts.Length >= 2 && long.TryParse(parts[0], NumberStyles.Integer, Inv, out v))
                         {
-                            list.Add(new Counter(CleanName(row.Substring(tab + 1)) ?? "Contatore", v));
+                            int id;
+                            if (parts.Length < 3 || !int.TryParse(parts[2], NumberStyles.Integer, Inv, out id)) id = 0;
+                            list.Add(new Counter(CleanName(parts[1]) ?? "Contatore", v, id));
                             continue;
                         }
                         int eq = row.IndexOf('=');
@@ -238,6 +246,15 @@ namespace CounterApp
                             case "amount":
                                 long a;
                                 if (long.TryParse(val, NumberStyles.Integer, Inv, out a) && a > 0) prefs.LastAmount = a;
+                                break;
+                            case "history":
+                                int hs;
+                                if (int.TryParse(val, NumberStyles.Integer, Inv, out hs) && Array.IndexOf(Settings.HistorySizes, hs) >= 0)
+                                    prefs.HistorySize = hs;
+                                break;
+                            case "nextid":
+                                int ni;
+                                if (int.TryParse(val, NumberStyles.Integer, Inv, out ni) && ni > 0) prefs.NextId = ni;
                                 break;
                             case "window":
                             case "finestra":
@@ -277,10 +294,12 @@ namespace CounterApp
                 sb.AppendLine("theme=" + prefs.Theme);
                 sb.AppendLine("language=" + prefs.Language);
                 if (prefs.LastAmount > 0) sb.AppendLine("amount=" + prefs.LastAmount.ToString(Inv));
+                sb.AppendLine("history=" + prefs.HistorySize.ToString(Inv));
+                sb.AppendLine("nextid=" + prefs.NextId.ToString(Inv));
                 if (!window.IsEmpty)
                     sb.AppendLine(string.Format(Inv, "window={0},{1},{2},{3}", window.X, window.Y, window.Width, window.Height));
                 foreach (var c in list)
-                    sb.Append(c.Value.ToString(Inv)).Append('\t').AppendLine(c.Name);
+                    sb.Append(c.Value.ToString(Inv)).Append('\t').Append(c.Name).Append('\t').AppendLine(c.Id.ToString(Inv));
 
                 // Scrittura su file temporaneo e sostituzione: niente file troncati
                 string tmp = DataFile + ".tmp";
