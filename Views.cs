@@ -19,7 +19,9 @@ namespace CounterApp
 
     internal abstract class ViewBase : Control
     {
-        protected const TextFormatFlags TextFlags = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+        // PreserveGraphicsClipping: senza, su Windows il testo (GDI) ignora il ritaglio delle liste e sborda sulle barre
+        protected const TextFormatFlags TextFlags = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine
+                                                    | TextFormatFlags.PreserveGraphicsClipping;
         protected readonly MainForm F;
         protected readonly List<HitZone> Zones = new List<HitZone>();
         protected Point Mouse = new Point(-1, -1);
@@ -243,6 +245,8 @@ namespace CounterApp
         {
             int w = ClientSize.Width, h = ClientSize.Height, m = S(12);
             var r = Rectangle.FromLTRB(m, h - S(34), w - m - S(22), h);
+            // Sfondo pieno: copre qualunque cosa sbordi dalle liste sopra
+            using (var b = new SolidBrush(Palette.Background)) g.FillRectangle(b, 0, r.Top, w, h - r.Top);
             using (var p = new Pen(Palette.Separator)) g.DrawLine(p, 0, r.Top, w, r.Top);
 
             // Pallino di stato: verde = app in primo piano (i tasti arrivano qui), rosso = in background
